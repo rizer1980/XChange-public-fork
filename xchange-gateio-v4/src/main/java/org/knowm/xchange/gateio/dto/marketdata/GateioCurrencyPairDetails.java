@@ -2,13 +2,12 @@ package org.knowm.xchange.gateio.dto.marketdata;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.math.BigDecimal;
+import java.time.Instant;
 import lombok.Builder;
 import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
 import org.knowm.xchange.gateio.config.converter.DoubleSecondsToInstantConverter;
-
-import java.math.BigDecimal;
-import java.time.Instant;
 
 @Data
 @Builder
@@ -49,4 +48,14 @@ public class GateioCurrencyPairDetails {
   @JsonProperty("buy_start")
   @JsonDeserialize(converter = DoubleSecondsToInstantConverter.class)
   Instant startOfBuys;
+
+  @JsonProperty("delisting_time")
+  @JsonDeserialize(converter = DoubleSecondsToInstantConverter.class)
+  Instant delistingTime;
+
+  @JsonProperty("type")
+  String type;
+
+  @JsonProperty("st_tag")
+  Boolean stTag;
 }
