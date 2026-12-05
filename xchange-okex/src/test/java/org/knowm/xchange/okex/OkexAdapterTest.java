@@ -1,24 +1,29 @@
 package org.knowm.xchange.okex;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.knowm.xchange.okex.dto.OkexInstType.SPOT;
+import static org.knowm.xchange.okex.dto.OkexInstType.SWAP;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.knowm.xchange.currency.CurrencyPair;
 import org.knowm.xchange.derivative.FuturesContract;
 import org.knowm.xchange.dto.account.Fee;
+import org.knowm.xchange.dto.meta.ExchangeMetaData;
+import org.knowm.xchange.dto.meta.InstrumentMetaData;
+import org.knowm.xchange.dto.meta.InstrumentStatus;
+import org.knowm.xchange.dto.meta.OrderRestriction;
 import org.knowm.xchange.okex.dto.OkexResponse;
 import org.knowm.xchange.okex.dto.account.OkexSetPositionModeRequest;
 import org.knowm.xchange.okex.dto.account.OkexSetPositionModeResponse;
 import org.knowm.xchange.okex.dto.account.OkexTradeFee;
-
-import java.io.InputStream;
-import java.math.BigDecimal;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.knowm.xchange.okex.dto.OkexInstType.SPOT;
-import static org.knowm.xchange.okex.dto.OkexInstType.SWAP;
+import org.knowm.xchange.okex.dto.marketdata.OkexInstrument;
 
 class OkexAdapterTest {
   @Test
@@ -70,18 +75,96 @@ class OkexAdapterTest {
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     OkexSetPositionModeRequest request =
-        OkexSetPositionModeRequest.builder()
-            .posMode("long_short_mode")
-            .build();
+        OkexSetPositionModeRequest.builder().posMode("long_short_mode").build();
     String jsonRequest = mapper.writeValueAsString(request);
     assertThat(jsonRequest).contains("\"posMode\":\"long_short_mode\"");
 
-    String jsonResponse = "{\"code\":\"0\",\"msg\":\"\",\"data\":[{\"posMode\":\"long_short_mode\"}]}";
+    String jsonResponse =
+        "{\"code\":\"0\",\"msg\":\"\",\"data\":[{\"posMode\":\"long_short_mode\"}]}";
     OkexResponse<List<OkexSetPositionModeResponse>> response =
         mapper.readValue(
             jsonResponse, new TypeReference<OkexResponse<List<OkexSetPositionModeResponse>>>() {});
     assertThat(response.isSuccess()).isTrue();
     assertThat(response.getData()).hasSize(1);
     assertThat(response.getData().get(0).getPosMode()).isEqualTo("long_short_mode");
+  }
+
+  @Test
+  void adaptInstrumentStateLiveWithEmptyExpiryLeavesDatesNull() throws Exception {
+    InstrumentMetaData metaData = adaptSingleInstrument("BTC-USDT", "SPOT", "live", "", "");
+    assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.TRADING);
+    assertThat(metaData.getStatusRaw()).isEqualTo("live");
+    assertThat(metaData.getOrderRestriction()).isNull();
+    assertThat(metaData.getListingDate()).isNull();
+    assertThat(metaData.getExpirationDate()).isNull();
+    assertThat(metaData.getDelistingDate()).isNull();
+    assertThat(metaData.isSpecialTreatment()).isFalse();
+  }
+
+  @Test
+  void adaptInstrumentStatePostOnly() throws Exception {
+    InstrumentMetaData metaData =
+        adaptSingleInstrument("BTC-USDT", "SPOT", "post_only", "1704067200000", "");
+    assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.TRADING);
+    assertThat(metaData.getStatusRaw()).isEqualTo("post_only");
+    assertThat(metaData.getOrderRestriction()).isEqualTo(OrderRestriction.POST_ONLY);
+  }
+
+  @Test
+  void adaptInstrumentStatePreopen() throws Exception {
+    InstrumentMetaData metaData =
+        adaptSingleInstrument("BTC-USDT", "SPOT", "preopen", "1767225600000", "");
+    assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.PENDING_LISTING);
+    assertThat(metaData.getStatusRaw()).isEqualTo("preopen");
+    assertThat(metaData.getListingDate()).isEqualTo(Instant.ofEpochMilli(1767225600000L));
+  }
+
+  @Test
+  void adaptFuturesExpiryTimeBecomesExpirationDate() throws Exception {
+    InstrumentMetaData metaData =
+        adaptSingleInstrument(
+            "BTC-USDT-260327", "FUTURES", "live", "1704067200000", "1798761600000");
+    assertThat(metaData.getExpirationDate()).isEqualTo(Instant.ofEpochMilli(1798761600000L));
+    assertThat(metaData.getDelistingDate()).isNull();
+  }
+
+  @Test
+  void adaptSpotExpiryTimeBecomesDelistingDate() throws Exception {
+    InstrumentMetaData metaData =
+        adaptSingleInstrument("BTC-USDT", "SPOT", "live", "1704067200000", "1798761600000");
+    assertThat(metaData.getDelistingDate()).isEqualTo(Instant.ofEpochMilli(1798761600000L));
+    assertThat(metaData.getExpirationDate()).isNull();
+  }
+
+  @Test
+  void adaptExchangeMetaDataIncludesSuspendedInstrument() throws Exception {
+    OkexInstrument instrument = parseInstrument("BTC-USDT", "SPOT", "suspend", "1704067200000", "");
+    ExchangeMetaData exchangeMetaData =
+        OkexAdapters.adaptToExchangeMetaData(List.of(instrument), null);
+    assertThat(exchangeMetaData.getInstruments()).containsKey(new CurrencyPair("BTC/USDT"));
+    assertThat(exchangeMetaData.getInstruments().get(new CurrencyPair("BTC/USDT")).getStatus())
+        .isEqualTo(InstrumentStatus.HALTED);
+  }
+
+  private static InstrumentMetaData adaptSingleInstrument(
+      String instId, String instType, String state, String listTime, String expTime)
+      throws Exception {
+    OkexInstrument instrument = parseInstrument(instId, instType, state, listTime, expTime);
+    return OkexAdapters.adaptToExchangeMetaData(List.of(instrument), null)
+        .getInstruments()
+        .values()
+        .iterator()
+        .next();
+  }
+
+  private static OkexInstrument parseInstrument(
+      String instId, String instType, String state, String listTime, String expTime)
+      throws Exception {
+    String json =
+        String.format(
+            "{\"instId\":\"%s\",\"instType\":\"%s\",\"state\":\"%s\",\"listTime\":\"%s\","
+                + "\"expTime\":\"%s\",\"minSz\":\"0.01\",\"lotSz\":\"0.01\",\"tickSz\":\"0.1\"}",
+            instId, instType, state, listTime, expTime);
+    return new ObjectMapper().readValue(json, OkexInstrument.class);
   }
 }
