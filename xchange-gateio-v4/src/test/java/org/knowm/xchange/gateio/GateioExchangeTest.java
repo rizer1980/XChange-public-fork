@@ -3,7 +3,6 @@ package org.knowm.xchange.gateio;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.knowm.xchange.currency.CurrencyPair;
 import org.knowm.xchange.dto.meta.InstrumentMetaData;
@@ -23,7 +22,6 @@ class GateioExchangeTest extends GateioExchangeWiremock {
             .marketOrderEnabled(false)
             .status(InstrumentStatus.TRADING)
             .statusRaw("tradable")
-            .listingDate(Instant.EPOCH)
             .build();
 
     InstrumentMetaData actual =
