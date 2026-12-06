@@ -111,6 +111,7 @@ class GateioAdaptersTest {
       assertThat(metaData.getExpirationDate()).isNull();
       assertThat(metaData.isSpecialTreatment()).isFalse();
       assertThat(metaData.isTradable()).isFalse();
+      assertThat(metaData.isMarketOrderEnabled()).isTrue();
     }
   }
 
@@ -267,6 +268,7 @@ class GateioAdaptersTest {
     assertThat(metaData.getExpirationDate()).isNull();
     assertThat(metaData.isSpecialTreatment()).isTrue();
     assertThat(metaData.isTradable()).isTrue();
+    assertThat(metaData.isMarketOrderEnabled()).isTrue();
   }
 
   /**

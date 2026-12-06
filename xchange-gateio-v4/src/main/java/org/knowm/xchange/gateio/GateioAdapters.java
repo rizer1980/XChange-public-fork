@@ -104,6 +104,9 @@ public class GateioAdapters {
         .counterMinimumAmount(gateioCurrencyPairDetails.getMinQuoteAmount())
         .volumeScale(gateioCurrencyPairDetails.getAssetScale())
         .priceScale(gateioCurrencyPairDetails.getQuoteScale())
+        // Gate accepts spot market orders (type=market, tif=ioc); the market_order_size_max field
+        // is zero even for ordinary pairs, so it cannot be used as a capability flag
+        .marketOrderEnabled(true)
         .status(
             mapSpotTradeStatus(
                 gateioCurrencyPairDetails.getTradeStatus(), gateioCurrencyPairDetails.getType()))
@@ -220,6 +223,9 @@ public class GateioAdapters {
                     .multiply(gateioInstrumentDetails.getQuantoMultiplier())
                     .stripTrailingZeros()))
         .priceScale(numberOfDecimals(gateioInstrumentDetails.getOrderPriceRound()))
+        // Gate accepts contract market orders (price=0, tif=ioc); market_order_size_max and
+        // market_order_max_stock are zero even for ordinary perpetuals, so they are no flag
+        .marketOrderEnabled(true)
         .status(status)
         .statusRaw(gateioInstrumentDetails.getStatus())
         .orderRestriction(mapFuturesOrderRestriction(status))

@@ -19,7 +19,7 @@ class GateioExchangeTest extends GateioExchangeWiremock {
             .counterMinimumAmount(BigDecimal.ONE)
             .volumeScale(4)
             .priceScale(1)
-            .marketOrderEnabled(false)
+            .marketOrderEnabled(true)
             .status(InstrumentStatus.TRADING)
             .statusRaw("tradable")
             .build();
