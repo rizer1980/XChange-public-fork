@@ -29,7 +29,7 @@ class GateioMarketDataServiceRawTest extends GateioExchangeWiremock {
   void getCurrencies_valid() throws Exception {
     List<GateioCurrencyInfo> actual = gateioMarketDataServiceRaw.getGateioCurrencyInfos();
 
-    assertThat(actual).hasSize(2);
+    assertThat(actual).hasSize(3);
 
     GateioCurrencyInfo actualBtc = actual.get(0);
 
@@ -122,7 +122,7 @@ class GateioMarketDataServiceRawTest extends GateioExchangeWiremock {
   @Test
   void valid_currencypairs_details() throws Exception {
     List<GateioCurrencyPairDetails> details = gateioMarketDataServiceRaw.getCurrencyPairDetails();
-    assertThat(details).hasSize(3);
+    assertThat(details).hasSize(4);
     GateioCurrencyPairDetails expectedChz =
         GateioCurrencyPairDetails.builder()
             .id("CHZ_USDT")

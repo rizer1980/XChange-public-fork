@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class GateioMarketDataService extends GateioMarketDataServiceRaw
@@ -133,7 +134,6 @@ public class GateioMarketDataService extends GateioMarketDataServiceRaw
     try {
       List<GateioCurrencyInfo> currencyInfos = getGateioCurrencyInfos();
       return currencyInfos.stream()
-          .filter(gateioCurrencyInfo -> !gateioCurrencyInfo.getDelisted())
           .map(GateioCurrencyInfo::getCurrency)
           .collect(Collectors.toList());
     } catch (GateioException e) {
@@ -141,12 +141,32 @@ public class GateioMarketDataService extends GateioMarketDataServiceRaw
     }
   }
 
+  /**
+   * Gate's {@code contract_type} values for the synthetic instruments it lists next to crypto
+   * perpetuals: tokenized stocks, indices, metals, forex and commodities. Live data reports every
+   * crypto contract with an empty {@code contract_type}, so anything not listed here stays.
+   */
+  private static final Set<String> SYNTHETIC_CONTRACT_TYPES =
+      Set.of("stocks", "indices", "metals", "forex", "commodities");
+
+  /**
+   * Tells whether the contract is a synthetic instrument outside the crypto scope of this module. A
+   * missing {@code contract_type} means a plain crypto contract, and {@link Set#contains} rejects
+   * null, so the value is checked first.
+   *
+   * @param details the raw contract details
+   * @return true when the contract is a tokenized stock, index, metal, forex or commodity
+   */
+  private static boolean isSyntheticContract(GateioInstrumentDetails details) {
+    return details.getContractType() != null
+        && SYNTHETIC_CONTRACT_TYPES.contains(details.getContractType());
+  }
+
   public List<CurrencyPair> getCurrencyPairs() throws IOException {
     try {
       List<GateioCurrencyPairDetails> metadata = getCurrencyPairDetails();
 
       return metadata.stream()
-          .filter(details -> "tradable".equals(details.getTradeStatus()))
           .map(details -> new CurrencyPair(details.getAsset(), details.getQuote()))
           .collect(Collectors.toList());
     } catch (GateioException e) {
@@ -158,22 +178,28 @@ public class GateioMarketDataService extends GateioMarketDataServiceRaw
     try {
       if (exchange.isFuturesEnabled()) {
         List<GateioInstrumentDetails> metadata = getInstrumentDetails();
-        //for get funding stream need this data
-        metadata.stream().filter(f -> f.getType().equals("direct") &&
-                (f.getStatus().equals("trading") || f.getStatus().equals("prelaunch")))
-            .forEach(entry -> fundingRateInfoMap.put(new FuturesContract(
-                new CurrencyPair(entry.getName().replace("_", "/")),
-                "PERP"), new GateioFundingInfo(entry.getFundingInterval(), entry.getFundingNextApply())));
+        // for get funding stream need this data
+        metadata.stream()
+            .filter(details -> !isSyntheticContract(details))
+            .forEach(
+                entry ->
+                    fundingRateInfoMap.put(
+                        new FuturesContract(
+                            new CurrencyPair(entry.getName().replace("_", "/")), "PERP"),
+                        new GateioFundingInfo(
+                            entry.getFundingInterval(), entry.getFundingNextApply())));
 
-        return metadata.stream().filter(f -> f.getType().equals("direct") &&
-                (f.getStatus().equals("trading") || f.getStatus().equals("prelaunch")))
+        return metadata.stream()
+            .filter(details -> !isSyntheticContract(details))
             .collect(
                 Collectors.toMap(
                     gateioInstrumentDetails ->
                         new FuturesContract(
                             new CurrencyPair(gateioInstrumentDetails.getName().replace("_", "/")),
                             "PERP"),
-                    GateioAdapters::instrumentToInstrumentMetaData));
+                    GateioAdapters::instrumentToInstrumentMetaData,
+                    // keep the first occurrence: a duplicated contract name must not fail the load
+                    (existing, replacement) -> existing));
       } else {
         List<GateioCurrencyPairDetails> metadata = getCurrencyPairDetails();
 
