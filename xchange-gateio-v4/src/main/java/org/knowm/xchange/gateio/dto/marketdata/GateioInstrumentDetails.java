@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import lombok.Builder;
 import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
-import org.knowm.xchange.gateio.config.converter.LongToInstantConverter;
+import org.knowm.xchange.gateio.config.converter.LongSecondsToInstantConverter;
 import org.knowm.xchange.gateio.config.converter.StringSecondsToInstantConverter;
 
 import java.math.BigDecimal;
@@ -111,7 +111,7 @@ public class GateioInstrumentDetails {
   BigDecimal positionSize;
 
   @JsonProperty("config_change_time")
-  @JsonDeserialize(converter = LongToInstantConverter.class)
+  @JsonDeserialize(converter = LongSecondsToInstantConverter.class)
   Instant configChangeTime;
 
   @JsonProperty("in_delisting")
@@ -127,7 +127,7 @@ public class GateioInstrumentDetails {
   Boolean enableCredit;
 
   @JsonProperty("create_time")
-  @JsonDeserialize(converter = LongToInstantConverter.class)
+  @JsonDeserialize(converter = LongSecondsToInstantConverter.class)
   Instant createTime;
 
   @JsonProperty("funding_cap_ratio")
@@ -137,15 +137,15 @@ public class GateioInstrumentDetails {
   String status;
 
   @JsonProperty("launch_time")
-  @JsonDeserialize(converter = LongToInstantConverter.class)
+  @JsonDeserialize(converter = LongSecondsToInstantConverter.class)
   Instant launchTime;
 
   @JsonProperty("delisting_time")
-  @JsonDeserialize(converter = LongToInstantConverter.class)
+  @JsonDeserialize(converter = LongSecondsToInstantConverter.class)
   Instant delistingTime;
 
   @JsonProperty("delisted_time")
-  @JsonDeserialize(converter = LongToInstantConverter.class)
+  @JsonDeserialize(converter = LongSecondsToInstantConverter.class)
   Instant delistedTime;
 
   @JsonProperty("market_order_slip_ratio")

@@ -143,8 +143,8 @@ public class GateioAdapters {
   }
 
   /**
-   * Maps a pair date to null when absent or epoch zero: Gate reports {@code 0} in pair details to
-   * mean "no date", which must never surface as a bogus 1970 timestamp.
+   * Maps a pair or contract date to null when absent or epoch zero: Gate reports {@code 0} in pair
+   * and contract details to mean "no date", which must never surface as a bogus 1970 timestamp.
    *
    * @param instant the parsed date, may be null
    * @return the date, or null when the exchange sent a sentinel value
@@ -210,8 +210,9 @@ public class GateioAdapters {
         .contractValue(gateioInstrumentDetails.getQuantoMultiplier())
         .status(status)
         .statusRaw(gateioInstrumentDetails.getStatus())
-        .listingDate(gateioInstrumentDetails.getLaunchTime())
-        .delistingDate(resolveFuturesDelistingDate(gateioInstrumentDetails, status))
+        .listingDate(nullUnlessEpoch(gateioInstrumentDetails.getLaunchTime()))
+        .delistingDate(
+            nullUnlessEpoch(resolveFuturesDelistingDate(gateioInstrumentDetails, status)))
         .specialTreatment(false)
         .build();
   }
