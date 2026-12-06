@@ -220,7 +220,6 @@ public class GateioAdapters {
                     .multiply(gateioInstrumentDetails.getQuantoMultiplier())
                     .stripTrailingZeros()))
         .priceScale(numberOfDecimals(gateioInstrumentDetails.getOrderPriceRound()))
-        .contractValue(gateioInstrumentDetails.getQuantoMultiplier())
         .status(status)
         .statusRaw(gateioInstrumentDetails.getStatus())
         .listingDate(nullUnlessEpoch(gateioInstrumentDetails.getLaunchTime()))
