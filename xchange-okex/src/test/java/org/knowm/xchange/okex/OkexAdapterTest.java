@@ -11,7 +11,11 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.knowm.xchange.currency.CurrencyPair;
 import org.knowm.xchange.derivative.FuturesContract;
 import org.knowm.xchange.dto.account.Fee;
@@ -225,13 +229,39 @@ class OkexAdapterTest {
     assertThat(md.getStatusRaw()).isEqualTo("expired");
   }
 
+  static Stream<Arguments> okxStatusRows() {
+    return Stream.of(
+        Arguments.of("live", InstrumentStatus.TRADING),
+        Arguments.of("post_only", InstrumentStatus.TRADING),
+        Arguments.of("suspend", InstrumentStatus.HALTED),
+        Arguments.of("rebase", InstrumentStatus.HALTED),
+        Arguments.of("preopen", InstrumentStatus.PENDING_LISTING),
+        Arguments.of("settling", InstrumentStatus.DELISTING),
+        Arguments.of("expired", InstrumentStatus.DELISTED),
+        Arguments.of("test", InstrumentStatus.UNKNOWN));
+  }
+
+  @ParameterizedTest
+  @MethodSource("okxStatusRows")
+  void mapAllOkxStatuses(String state, InstrumentStatus expected) throws Exception {
+    InstrumentMetaData md = adaptSingleInstrument("BTC-USDT", "SPOT", state, "", "");
+    assertThat(md.getStatus()).isEqualTo(expected);
+    assertThat(md.getStatusRaw()).isEqualTo(state);
+  }
+
+  @Test
+  void zeroExpirySentinelLeavesDatesNull() throws Exception {
+    InstrumentMetaData md = adaptSingleInstrument("BTC-USDT", "SPOT", "live", "", "0");
+    assertThat(md.getListingDate()).isNull();
+    assertThat(md.getDelistingDate()).isNull();
+  }
+
   private static InstrumentMetaData adaptSingleInstrument(OkexInstrument instrument)
       throws Exception {
-    return OkexAdapters.adaptToExchangeMetaData(List.of(instrument), null)
-        .getInstruments()
-        .values()
-        .iterator()
-        .next();
+    ExchangeMetaData exchangeMetaData =
+        OkexAdapters.adaptToExchangeMetaData(List.of(instrument), null);
+    assertThat(exchangeMetaData.getInstruments()).hasSize(1);
+    return exchangeMetaData.getInstruments().values().iterator().next();
   }
 
   private static InstrumentMetaData adaptSingleInstrument(
