@@ -208,7 +208,7 @@ public class BybitStreamingExchange extends BybitExchange implements StreamingEx
   public void applyWebsocketRetryTimeout(Duration timeout) {
     if (streamingService != null)
       streamingService.setRetryDuration(timeout);
-    if (streamingUserDataService != null)
+    if (streamingUserTradeService != null)
       streamingUserTradeService.setRetryDuration(timeout);
     if (streamingUserDataService != null)
       streamingUserDataService.setRetryDuration(timeout);
