@@ -12,7 +12,6 @@ import org.knowm.xchange.derivative.FuturesContract;
 import org.knowm.xchange.dto.marketdata.CandleStickData;
 import org.knowm.xchange.dto.meta.InstrumentMetaData;
 import org.knowm.xchange.dto.meta.InstrumentStatus;
-import org.knowm.xchange.dto.meta.OrderRestriction;
 import org.knowm.xchange.gateio.dto.marketdata.GateioCurrencyPairDetails;
 import org.knowm.xchange.gateio.dto.marketdata.GateioFuturesCandlestick;
 import org.knowm.xchange.gateio.dto.marketdata.GateioInstrumentDetails;
@@ -103,14 +102,10 @@ class GateioAdaptersTest {
 
       // "trading" status overridden to DELISTING by in_delisting=true
       assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.DELISTING);
-      assertThat(metaData.getStatusRaw()).isEqualTo("trading");
-      assertThat(metaData.getOrderRestriction()).isEqualTo(OrderRestriction.REDUCE_ONLY);
       // contract dates arrive as unix SECONDS from the live API, never as milliseconds
       assertThat(metaData.getListingDate()).isEqualTo(Instant.ofEpochSecond(1658408400L));
       assertThat(metaData.getDelistingDate()).isEqualTo(Instant.ofEpochSecond(1704067200L));
       assertThat(metaData.getExpirationDate()).isNull();
-      assertThat(metaData.isSpecialTreatment()).isFalse();
-      assertThat(metaData.isTradable()).isFalse();
       assertThat(metaData.isMarketOrderEnabled()).isTrue();
     }
   }
@@ -131,12 +126,10 @@ class GateioAdaptersTest {
     InstrumentMetaData metaData = GateioAdapters.instrumentToInstrumentMetaData(details);
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.HALTED);
-    assertThat(metaData.getStatusRaw()).isEqualTo("circuit_breaker");
-    assertThat(metaData.getOrderRestriction()).isNull();
   }
 
   @Test
-  void instrumentToInstrumentMetaData_delistingAllowsOnlyReduceOnly() throws Exception {
+  void instrumentToInstrumentMetaData_delisting() throws Exception {
     String json = futuresJson("delisting", 1658408400L, 1796785200L, null);
     GateioInstrumentDetails details =
         ObjectMapperHelper.readValue(json, GateioInstrumentDetails.class);
@@ -144,7 +137,6 @@ class GateioAdaptersTest {
     InstrumentMetaData metaData = GateioAdapters.instrumentToInstrumentMetaData(details);
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.DELISTING);
-    assertThat(metaData.getOrderRestriction()).isEqualTo(OrderRestriction.REDUCE_ONLY);
   }
 
   @Test
@@ -262,15 +254,11 @@ class GateioAdaptersTest {
     InstrumentMetaData metaData = GateioAdapters.currencyPairToInstrumentMetaData(details);
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.TRADING);
-    assertThat(metaData.getStatusRaw()).isEqualTo("sellable");
-    assertThat(metaData.getOrderRestriction()).isEqualTo(OrderRestriction.SELL_ONLY);
     assertThat(metaData.getMaximumAmount()).isEqualByComparingTo(new BigDecimal("1000"));
     assertThat(metaData.getCounterMaximumAmount()).isEqualByComparingTo(new BigDecimal("5000000"));
     assertThat(metaData.getListingDate()).isEqualTo(Instant.ofEpochSecond(1608782400L));
     assertThat(metaData.getDelistingDate()).isEqualTo(Instant.ofEpochSecond(1796785200L));
     assertThat(metaData.getExpirationDate()).isNull();
-    assertThat(metaData.isSpecialTreatment()).isTrue();
-    assertThat(metaData.isTradable()).isTrue();
     assertThat(metaData.isMarketOrderEnabled()).isTrue();
   }
 
@@ -343,10 +331,6 @@ class GateioAdaptersTest {
             GateioCurrencyPairDetails.builder().tradeStatus("tradable").type("normal").build());
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.TRADING);
-    assertThat(metaData.getStatusRaw()).isEqualTo("tradable");
-    assertThat(metaData.getOrderRestriction()).isNull();
-    assertThat(metaData.isSpecialTreatment()).isFalse();
-    assertThat(metaData.isTradable()).isTrue();
   }
 
   @Test
@@ -356,8 +340,6 @@ class GateioAdaptersTest {
             GateioCurrencyPairDetails.builder().tradeStatus("buyable").type("normal").build());
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.TRADING);
-    assertThat(metaData.getOrderRestriction()).isEqualTo(OrderRestriction.BUY_ONLY);
-    assertThat(metaData.isTradable()).isTrue();
   }
 
   @Test
@@ -370,9 +352,6 @@ class GateioAdaptersTest {
                 .build());
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.PENDING_LISTING);
-    assertThat(metaData.getStatusRaw()).isEqualTo("untradable");
-    assertThat(metaData.getOrderRestriction()).isNull();
-    assertThat(metaData.isTradable()).isFalse();
   }
 
   @Test
@@ -382,8 +361,6 @@ class GateioAdaptersTest {
             GateioCurrencyPairDetails.builder().tradeStatus("untradable").type("normal").build());
 
     assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.HALTED);
-    assertThat(metaData.getOrderRestriction()).isNull();
-    assertThat(metaData.isTradable()).isFalse();
   }
 
   @Test
@@ -392,8 +369,6 @@ class GateioAdaptersTest {
         GateioAdapters.currencyPairToInstrumentMetaData(
             GateioCurrencyPairDetails.builder().build());
 
-    assertThat(metaData.getStatus()).isEqualTo(InstrumentStatus.UNKNOWN);
-    assertThat(metaData.getStatusRaw()).isNull();
-    assertThat(metaData.isTradable()).isFalse();
+    assertThat(metaData.getStatus()).isNull();
   }
 }

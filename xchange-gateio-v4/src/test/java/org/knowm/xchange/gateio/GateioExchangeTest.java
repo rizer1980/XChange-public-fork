@@ -21,7 +21,6 @@ class GateioExchangeTest extends GateioExchangeWiremock {
             .priceScale(1)
             .marketOrderEnabled(true)
             .status(InstrumentStatus.TRADING)
-            .statusRaw("tradable")
             .build();
 
     InstrumentMetaData actual =
