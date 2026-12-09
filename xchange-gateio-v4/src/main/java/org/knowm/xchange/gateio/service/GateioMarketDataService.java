@@ -181,6 +181,7 @@ public class GateioMarketDataService extends GateioMarketDataServiceRaw
         // for get funding stream need this data
         metadata.stream()
             .filter(details -> !isSyntheticContract(details))
+            .filter(details -> details.getFundingInterval() != null)
             .forEach(
                 entry ->
                     fundingRateInfoMap.put(
